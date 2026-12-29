@@ -1,0 +1,242 @@
+{
+  "lattice_checks": [
+    {
+      "L": 3,
+      "Q3_off_Lax_entries": 0,
+      "Q3_vs_JE_rel_err": 0.0,
+      "Q4_check": {
+        "nz_entries": 8,
+        "off_Lax_entries": 0,
+        "total_weight_off_Lax": 0.0
+      },
+      "lax_eq_err": 1.022777294706262e-15,
+      "r1_exact_closure_errs": {
+        "n0": 2.520590350044329e-16,
+        "n1": 8.647243442538566e-16,
+        "n2": 1.3842805771775874e-15
+      },
+      "r2_orderings": [
+        {
+          "KN": {
+            "lhs_norm": 0.8953886942887441,
+            "rem_norm": 1.0966227112321505
+          },
+          "KN_analytic_rem_err": 2.478350603057623e-16,
+          "Sym": {
+            "lhs_norm": 0.8953886942887441,
+            "rem_norm": 1.0966227112321505
+          },
+          "Weyl_factor": {
+            "lhs_norm": 0.8953886942887441,
+            "rem_norm": 0.8953886942887441
+          },
+          "Weyl_symbol": {
+            "lhs_norm": 0.8953886942887441,
+            "rem_norm": 1.4506954879928344
+          },
+          "n": 0
+        },
+        {
+          "KN": {
+            "lhs_norm": 1.3260357176251194,
+            "rem_norm": 2.965106005202483
+          },
+          "Sym": {
+            "lhs_norm": 1.3260357176251194,
+            "rem_norm": 2.965106005202483
+          },
+          "Weyl_factor": {
+            "lhs_norm": 1.6684727213142073e-16,
+            "rem_norm": 0.7655870785259211
+          },
+          "Weyl_symbol": {
+            "lhs_norm": 0.6630178588125597,
+            "rem_norm": 1.989053576437679
+          },
+          "n": 1
+        },
+        {
+          "KN": {
+            "lhs_norm": 2.7772427125924963,
+            "rem_norm": 3.9276143101501515
+          },
+          "Sym": {
+            "lhs_norm": 2.7772427125924963,
+            "rem_norm": 3.9276143101501524
+          },
+          "Weyl_factor": {
+            "lhs_norm": 0.6546023850250253,
+            "rem_norm": 0.6546023850250253
+          },
+          "Weyl_symbol": {
+            "lhs_norm": 1.3092047700500506,
+            "rem_norm": 2.5875431230719723
+          },
+          "n": 2
+        }
+      ]
+    },
+    {
+      "L": 4,
+      "Q3_off_Lax_entries": 0,
+      "Q3_vs_JE_rel_err": 4.640226554164199e-16,
+      "Q4_check": {
+        "nz_entries": 48,
+        "off_Lax_entries": 0,
+        "total_weight_off_Lax": 0.0
+      },
+      "lax_eq_err": 6.208596221325819e-16,
+      "r1_exact_closure_errs": {
+        "n0": 2.351726965406791e-16,
+        "n1": 7.669685777949934e-16,
+        "n2": 1.7237916446535243e-15
+      },
+      "r2_orderings": [
+        {
+          "KN": {
+            "lhs_norm": 0.8723580249548598,
+            "rem_norm": 0.6168502750680849
+          },
+          "KN_analytic_rem_err": 1.9999380329662298e-16,
+          "Sym": {
+            "lhs_norm": 0.8723580249548598,
+            "rem_norm": 0.6168502750680849
+          },
+          "Weyl_factor": {
+            "lhs_norm": 0.8723580249548598,
+            "rem_norm": 0.6168502750680851
+          },
+          "Weyl_symbol": {
+            "lhs_norm": 0.8723580249548598,
+            "rem_norm": 1.0684160170807604
+          },
+          "n": 0
+        },
+        {
+          "KN": {
+            "lhs_norm": 1.453419219389054,
+            "rem_norm": 2.0554451718737172
+          },
+          "Sym": {
+            "lhs_norm": 1.4534192193890543,
+            "rem_norm": 2.055445171873717
+          },
+          "Weyl_factor": {
+            "lhs_norm": 0.4844730731296847,
+            "rem_norm": 0.6042440842562522
+          },
+          "Weyl_symbol": {
+            "lhs_norm": 0.6851483906245723,
+            "rem_norm": 1.4888736786934789
+          },
+          "n": 1
+        },
+        {
+          "KN": {
+            "lhs_norm": 3.3605226492916778,
+            "rem_norm": 2.872744178894276
+          },
+          "Sym": {
+            "lhs_norm": 3.3605226492916778,
+            "rem_norm": 2.8727441788942762
+          },
+          "Weyl_factor": {
+            "lhs_norm": 0.8968571460854278,
+            "rem_norm": 0.5229530875372373
+          },
+          "Weyl_symbol": {
+            "lhs_norm": 1.2556000045195987,
+            "rem_norm": 2.2794996607873967
+          },
+          "n": 2
+        }
+      ]
+    },
+    {
+      "L": 5,
+      "Q3_off_Lax_entries": 0,
+      "Q3_vs_JE_rel_err": 4.4243659094479033e-16,
+      "Q4_check": {
+        "nz_entries": 352,
+        "off_Lax_entries": 0,
+        "total_weight_off_Lax": 0.0
+      },
+      "lax_eq_err": 6.245729431519617e-16,
+      "r1_exact_closure_errs": {
+        "n0": 2.940888201409616e-16,
+        "n1": 1.0291227201494276e-15,
+        "n2": 2.3005083496919604e-15
+      },
+      "r2_orderings": [
+        {
+          "KN": {
+            "lhs_norm": 0.7895683520871484,
+            "rem_norm": 0.3947841760435742
+          },
+          "KN_analytic_rem_err": 2.5925274025412712e-16,
+          "Sym": {
+            "lhs_norm": 0.7895683520871484,
+            "rem_norm": 0.3947841760435743
+          },
+          "Weyl_factor": {
+            "lhs_norm": 0.7895683520871484,
+            "rem_norm": 0.4923823761583012
+          },
+          "Weyl_symbol": {
+            "lhs_norm": 0.7895683520871484,
+            "rem_norm": 0.8604121639414555
+          },
+          "n": 0
+        },
+        {
+          "KN": {
+            "lhs_norm": 1.4206154283103072,
+            "rem_norm": 1.488301280654391
+          },
+          "Sym": {
+            "lhs_norm": 1.4206154283103074,
+            "rem_norm": 1.488301280654391
+          },
+          "Weyl_factor": {
+            "lhs_norm": 0.7450687784189337,
+            "rem_norm": 0.5500155751537364
+          },
+          "Weyl_symbol": {
+            "lhs_norm": 0.8338325160328418,
+            "rem_norm": 1.244378370024684
+          },
+          "n": 1
+        },
+        {
+          "KN": {
+            "lhs_norm": 3.3629929683499324,
+            "rem_norm": 2.1864120915656504
+          },
+          "Sym": {
+            "lhs_norm": 3.362992968349933,
+            "rem_norm": 2.186412091565651
+          },
+          "Weyl_factor": {
+            "lhs_norm": 1.2296167511563645,
+            "rem_norm": 0.635849194410372
+          },
+          "Weyl_symbol": {
+            "lhs_norm": 1.459828333558461,
+            "rem_norm": 2.197033202524866
+          },
+          "n": 2
+        }
+      ]
+    }
+  ],
+  "symbolic_checks": {
+    "Zinv_M_commutator_left": true,
+    "Zinv_M_commutator_right": true,
+    "Zp_M_commutator_both": true,
+    "r2_n0_KN_rem_exact": "+(J q^2 / 2) Z^{-1}(P - I)Z^{-1}",
+    "r2_n0_KN_vs_Weyl_verified": true,
+    "r2_n0_factor_weyl_rem_exact": "-(J q^2 / 6)(Z^{-1}(P - I)Z^{-1} + 2(P - I)Z^{-2})"
+  },
+  "theorem": "T4_weyl_vs_KN_obstruction_and_Q3_Q4",
+  "weyl_vs_kn_L4_n1_ratio": 3.4016802570830453
+}

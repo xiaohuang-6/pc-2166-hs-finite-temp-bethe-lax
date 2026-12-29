@@ -1,0 +1,107 @@
+{
+  "bghp_lattice_checks": [
+    {
+      "A0_abs_err": 2.220446049250313e-16,
+      "L": 2,
+      "RLL_err": 2.6470350522092425e-16,
+      "comm_H_T_err": 1.5712898875568102e-16,
+      "drinfeld_jlm_max_err": 4.440892098500626e-16,
+      "drinfeld_min_motif_separation": 17.28578606832793,
+      "lambda_sign": "+1",
+      "num_motifs": 2,
+      "qdet_center_err": 5.570056346022285e-17,
+      "qdet_scalar_identity_err": 1.5722053049487862e-16,
+      "qdet_shift": "+1",
+      "yhw_AD_eigen_err": 1.570499686937045e-16
+    },
+    {
+      "A0_abs_err": 1.3877787807814457e-17,
+      "L": 3,
+      "RLL_err": 3.054271223196913e-16,
+      "comm_H_T_err": 2.2151818520939968e-16,
+      "drinfeld_jlm_max_err": 4.449557262054371e-16,
+      "drinfeld_min_motif_separation": 2.0,
+      "lambda_sign": "+1",
+      "num_motifs": 3,
+      "qdet_center_err": 9.898504577809453e-17,
+      "qdet_scalar_identity_err": 2.363182727051505e-16,
+      "qdet_shift": "+1",
+      "yhw_AD_eigen_err": 4.044569920553617e-16
+    },
+    {
+      "A0_abs_err": 4.443059973708341e-16,
+      "L": 4,
+      "RLL_err": 4.0579639751710484e-16,
+      "comm_H_T_err": 2.2492042569316353e-16,
+      "drinfeld_jlm_max_err": 8.886119947416683e-16,
+      "drinfeld_min_motif_separation": 5.61426753904728,
+      "lambda_sign": "+1",
+      "num_motifs": 5,
+      "qdet_center_err": 1.3309454094322142e-16,
+      "qdet_scalar_identity_err": 5.991982143823145e-16,
+      "qdet_shift": "+1",
+      "yhw_AD_eigen_err": 8.081133055113492e-16
+    },
+    {
+      "A0_abs_err": 4.577566798522237e-16,
+      "L": 5,
+      "RLL_err": 6.533689288533241e-16,
+      "comm_H_T_err": 4.040892240644142e-16,
+      "drinfeld_jlm_max_err": 1.113087045242402e-15,
+      "drinfeld_min_motif_separation": 2.0,
+      "lambda_sign": "+1",
+      "num_motifs": 8,
+      "qdet_center_err": 2.2973305931323025e-16,
+      "qdet_scalar_identity_err": 3.4168245400515293e-16,
+      "qdet_shift": "+1",
+      "yhw_AD_eigen_err": 8.388292152059467e-16
+    }
+  ],
+  "tba_motif_tm_equivalence": {
+    "arb_string_sum_rules": [
+      {
+        "beta": "0.5",
+        "h": "0.0",
+        "lam_tm_eq_bh41_err": "3.047e-80",
+        "mu_k": "0.5904618362",
+        "rho1_k": "0.0386295528",
+        "rho2_k": "0.0063527417",
+        "sum_rho_err": "2.054e-80",
+        "varsigma_err": "8.190e-80",
+        "varsigma_k": "0"
+      },
+      {
+        "beta": "1.0",
+        "h": "0.3",
+        "lam_tm_eq_bh41_err": "1.161e-79",
+        "mu_k": "0.3532369363",
+        "rho1_k": "0.0497536116",
+        "rho2_k": "0.0051849024",
+        "sum_rho_err": "4.703e-55",
+        "varsigma_err": "1.902e-52",
+        "varsigma_k": "0.0168029700"
+      },
+      {
+        "beta": "2.0",
+        "h": "0.7",
+        "lam_tm_eq_bh41_err": "4.736e-79",
+        "mu_k": "0.1638969018",
+        "rho1_k": "0.0588470154",
+        "rho2_k": "0.0012713928",
+        "sum_rho_err": "2.406e-80",
+        "varsigma_err": "4.646e-80",
+        "varsigma_k": "0.0358913115"
+      }
+    ],
+    "free_energy_bh41_vs_tm": {
+      "abs_err": "0.0",
+      "beta": "1.0",
+      "bh": "0.3",
+      "f_BH41": "-0.8113321328579707086893323",
+      "f_TM": "-0.8113321328579707086893323"
+    },
+    "radicand_tm_eq_bh41": true,
+    "y_system_exact": true
+  },
+  "theorem": "T5_BGHP_qdet_and_Bethe_strings"
+}
