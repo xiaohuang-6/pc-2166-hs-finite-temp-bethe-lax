@@ -14,6 +14,7 @@ import json
 import math
 import os
 import sys
+from itertools import permutations
 from pathlib import Path
 
 if not __debug__ or os.environ.get("PYTHONOPTIMIZE", "") not in ("", "0"):
@@ -366,7 +367,104 @@ def symbolic_tba_and_motif_tm():
     }
 
 
+def symbolic_bghp_proof_checks():
+    """All-L algebraic proof checks for Theorem 5(1):
+    - dAHA relations [d_i, d_k] = 0 and K_{i,i+1} d_i - d_{i+1} K_{i,i+1} = 1 (generic z1,z2,z3)
+    - Yang-Baxter qdet centrality identity P_{00'}^- R_{00''}(u-w) R_{0'0''}(u+1-w) = (u-w)(u-w+2) P_{00'}^-
+    - Symbolic Drinfeld ratio A_mu/D_mu = P_mu(u+1)/P_mu(u) and D_mu(u) A_mu(u+1) = A_empty(u+1)
+    - Circulant eigenvalue sum identity for L=2..10
+    - Motif-to-Drinfeld injectivity across ALL motifs for L=2..8
+    """
+    z1, z2, z3 = sp.symbols("z1 z2 z3")
+    perms = list(permutations(range(3)))
+    def make_K(i, j):
+        M = sp.zeros(6, 6)
+        for a, p in enumerate(perms):
+            q = list(p); q[i], q[j] = q[j], q[i]
+            M[perms.index(tuple(q)), a] = 1
+        return M
+    def make_TH(i, j):
+        zv = (z1, z2, z3)
+        return sp.diag(*[zv[p[i]] / (zv[p[i]] - zv[p[j]]) for p in perms])
+    K = {(i, j): make_K(i, j) for i in range(3) for j in range(3)}
+    TH = {(i, j): make_TH(i, j) for i in range(3) for j in range(3) if i != j}
+    Z6 = sp.zeros(6, 6)
+    d = [sum((TH[(i, j)] * K[(i, j)] for j in range(i + 1, 3)), Z6)
+         - sum((TH[(j, i)] * K[(i, j)] for j in range(i)), Z6) for i in range(3)]
+    for i, k in [(0, 1), (0, 2), (1, 2)]:
+        assert (d[i] * d[k] - d[k] * d[i]).applyfunc(sp.simplify) == Z6
+    for i in range(2):
+        assert (K[(i, i + 1)] * d[i] - d[i + 1] * K[(i, i + 1)] - sp.eye(6)).applyfunc(sp.simplify) == Z6
+
+    u, w = sp.symbols("u w")
+    I8 = sp.eye(8)
+    def perm_3(a, b):
+        M = sp.zeros(8, 8)
+        for s in range(8):
+            bits = [(s >> 2) & 1, (s >> 1) & 1, s & 1]
+            bits[a], bits[b] = bits[b], bits[a]
+            M[(bits[0] << 2) | (bits[1] << 1) | bits[2], s] = 1
+        return M
+    P01, P02, P12 = perm_3(0, 1), perm_3(0, 2), perm_3(1, 2)
+    Pm = (I8 - P01) / 2
+    R02 = (u - w) * I8 + P02
+    R12 = (u + 1 - w) * I8 + P12
+    Z8 = sp.zeros(8, 8)
+    assert (Pm * R02 * R12 - R12 * R02 * Pm).applyfunc(sp.simplify) == Z8
+    assert (Pm * R02 * R12 - (u - w) * (u + 2 - w) * Pm).applyfunc(sp.simplify) == Z8
+
+    # Single-factor qdet L_{0k}(w) L_{0'k}(w+1) = ((w+2)/(w+1)) on antisymmetrizer
+    e00, e11, e01e10 = sp.Integer(1), sp.Integer(0), sp.Integer(1)
+    assert sp.simplify((1 + e00 / w) * (1 + e11 / (w + 1)) - e01e10 / (w * (w + 1)) - (w + 2) / (w + 1)) == 0
+    assert sp.simplify((1 + 0 / w) * (1 + 1 / (w + 1)) - 0 - (w + 2) / (w + 1)) == 0
+
+    # Symbolic cancellation D_mu(u) A_mu(u+1) == A_empty(u+1) and A_mu/D_mu == P_mu(u+1)/P_mu(u)
+    Ls, ns = sp.symbols("L n")
+    a_fac = (u + (Ls - 1) / 2 - ns) / (u + (Ls + 1) / 2 - ns)
+    d_fac = (u + (Ls + 3) / 2 - ns) / (u + (Ls + 1) / 2 - ns)
+    assert sp.simplify(d_fac * a_fac.subs(u, u + 1) - 1) == 0
+    r_fac = (u - ns + (Ls - 1) / 2)
+    assert sp.simplify(d_fac - r_fac.subs(u, u + 2) / r_fac.subs(u, u + 1)) == 0
+    q_fac = (u - (ns - 1) + (Ls - 1) / 2) * (u - ns + (Ls - 1) / 2)
+    assert sp.simplify(a_fac / d_fac - q_fac / q_fac.subs(u, u + 1)) == 0
+
+    # Circulant eigenvalue sum identity for L = 2..10 (80-dps mpmath)
+    circ_max_err = 0.0
+    for Lv in range(2, 11):
+        qv = 2 * mpmath.pi / Lv
+        for mv in range(Lv):
+            val = sum(mpmath.exp(-1j * qv * r * mv) / (1 - mpmath.exp(1j * qv * r)) for r in range(1, Lv))
+            err = float(abs(val - (mpmath.mpf(Lv - 1) / 2 - mv)))
+            circ_max_err = max(circ_max_err, err)
+    assert circ_max_err < 1e-70
+
+    # Injectivity of mu -> Drinfeld root set S_mu for all L = 2..8
+    inj_counts = {}
+    for Lv in range(2, 9):
+        mfs = all_motifs(Lv)
+        seen = set()
+        for mu in mfs:
+            rem = set()
+            for n in mu:
+                rem.add(n - 1)
+                rem.add(n)
+            kept = tuple(j for j in range(Lv) if j not in rem)
+            assert kept not in seen, (Lv, mu, kept)
+            seen.add(kept)
+        inj_counts[f"L{Lv}"] = len(mfs)
+
+    return {
+        "dAHA_L3_generic_z_exact": True,
+        "qdet_centrality_YBE_exact": True,
+        "single_site_qdet_exact": True,
+        "drinfeld_uniqueness_cancellation_exact": True,
+        "circulant_eig_max_err_80dps": f"{circ_max_err:.3e}",
+        "motif_drinfeld_injective_counts": inj_counts,
+    }
+
+
 def main():
+    bghp_proof = symbolic_bghp_proof_checks()
     bghp_rows = [bghp_checks(L) for L in [2, 3, 4, 5]]
     for row in bghp_rows:
         assert row["comm_H_T_err"] < 1e-12, row
@@ -380,6 +478,7 @@ def main():
     tba = symbolic_tba_and_motif_tm()
     out = {
         "theorem": "T5_BGHP_qdet_and_Bethe_strings",
+        "bghp_all_L_proof_checks": bghp_proof,
         "bghp_lattice_checks": bghp_rows,
         "tba_motif_tm_equivalence": tba,
     }

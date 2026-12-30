@@ -1,4 +1,20 @@
 {
+  "bghp_all_L_proof_checks": {
+    "circulant_eig_max_err_80dps": "2.179e-79",
+    "dAHA_L3_generic_z_exact": true,
+    "drinfeld_uniqueness_cancellation_exact": true,
+    "motif_drinfeld_injective_counts": {
+      "L2": 2,
+      "L3": 3,
+      "L4": 5,
+      "L5": 8,
+      "L6": 13,
+      "L7": 21,
+      "L8": 34
+    },
+    "qdet_centrality_YBE_exact": true,
+    "single_site_qdet_exact": true
+  },
   "bghp_lattice_checks": [
     {
       "A0_abs_err": 2.220446049250313e-16,

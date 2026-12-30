@@ -99,7 +99,7 @@ else
   python3 scripts/generate_manifest.py --check
 fi
 
-echo "[7/7] Running adversarial tamper suite (32 tests)..."
+echo "[7/7] Running adversarial tamper suite (36 tests)..."
 python3 scripts/tamper_tests.py
 
 echo "=== VERIFY.SH COMPLETE: ALL GATES PASSED ==="

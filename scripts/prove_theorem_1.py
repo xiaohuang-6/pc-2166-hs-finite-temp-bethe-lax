@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Theorem 1: Exact Yangian highest-weight (YHW) action of S_{-q}^+ and A_0^+,
+"""Theorem 1: Exact Yangian highest-weight (YHW) action of S_{-q}^+ and A_{L-1}^+,
 monic-Jack norm ratio matching JLM (2026) Eq. (1), and exact polarized
 emptyset -> (1) trace identity for the Haldane-Shastry chain.
 """
@@ -294,6 +294,90 @@ def arb_cert_empty_to_1():
     return {"dps": 100, "max_abs_err_upper": f"{max_err:.3e}", "samples": samples}
 
 
+def exact_ed_verify_lax_mode(L):
+    """Explicitly construct Lax matrix L and verify A_{L-1}^+ |0>_nu = S_{-q}^+ |0>_nu
+    and A_m^+ |0>_nu = 0 for all m < L - 1 across ALL motifs nu in M_L."""
+    q = 2.0 * math.pi / L
+    z = np.exp(1j * q * np.arange(L))
+    km = q * ((L - 1) / 2.0 - np.arange(L))
+    Vinv = np.linalg.inv(np.vander(km, N=L, increasing=True).T)
+    dim = 1 << L
+
+    def op_site(mat, i):
+        r = np.array([[1.0 + 0j]])
+        I2 = np.eye(2, dtype=complex)
+        for k in range(L):
+            r = np.kron(r, mat if k == i else I2)
+        return r
+
+    sx = np.array([[0, 1], [1, 0]], dtype=complex) / 2.0
+    sy = np.array([[0, -1j], [1j, 0]], dtype=complex) / 2.0
+    sz = np.array([[1, 0], [0, -1]], dtype=complex) / 2.0
+    Sx = [op_site(sx, i) for i in range(L)]
+    Sy = [op_site(sy, i) for i in range(L)]
+    Sz = [op_site(sz, i) for i in range(L)]
+    Sp = [Sx[i] + 1j * Sy[i] for i in range(L)]
+    P = {}
+    H = np.zeros((dim, dim), dtype=complex)
+    for i in range(L):
+        for j in range(i + 1, L):
+            sij = Sx[i] @ Sx[j] + Sy[i] @ Sy[j] + Sz[i] @ Sz[j]
+            H += (math.pi / L)**2 / (math.sin(math.pi * (i - j) / L)**2) * sij
+            P[(i, j)] = P[(j, i)] = 0.5 * np.eye(dim) + 2.0 * sij
+    E_fm = 0.25 * sum((math.pi / L)**2 / (math.sin(math.pi * (i - j) / L)**2)
+                      for i in range(L) for j in range(i + 1, L))
+    H_rel = E_fm * np.eye(dim) - H
+    T = np.zeros((dim, dim), dtype=complex)
+    for s in range(dim):
+        T[(s >> 1) | ((s & 1) << (L - 1)), s] = 1.0
+    Szt_d = np.diag(sum(Sz)).real
+    S_mq_p = sum((z[i]**(-1)) * Sp[i] for i in range(L))
+
+    Lmat = np.zeros((L * dim, L * dim), dtype=complex)
+    Zinv = np.zeros((L * dim, L * dim), dtype=complex)
+    Sp_blk = np.zeros((L * dim, L * dim), dtype=complex)
+    u = np.kron(np.ones((L, 1)), np.eye(dim, dtype=complex))
+    for i in range(L):
+        Zinv[i * dim:(i + 1) * dim, i * dim:(i + 1) * dim] = (z[i]**(-1)) * np.eye(dim)
+        Sp_blk[i * dim:(i + 1) * dim, i * dim:(i + 1) * dim] = Sp[i]
+        for j in range(L):
+            if i != j:
+                Lmat[i * dim:(i + 1) * dim, j * dim:(j + 1) * dim] = q * (z[i] / (z[i] - z[j])) * P[(i, j)]
+    On_p = [u.conj().T @ (Sp_blk @ Zinv @ np.linalg.matrix_power(Lmat, n)) @ u for n in range(L)]
+    Ap = [sum(Vinv[m, n] * On_p[n] for n in range(L)) for m in range(L)]
+
+    evH, ecH = np.linalg.eigh(H_rel)
+    max_A_Lm1_err = 0.0
+    max_A_other_err = 0.0
+    for nu in all_motifs(L):
+        M = len(nu)
+        E_nu = motif_E_rel(L, nu)
+        P_nu = sum(nu) % L
+        vecs = ecH[:, np.abs(evH - E_nu) < 1e-8]
+        mm = np.abs(Szt_d - (L / 2.0 - M)) < 1e-8
+        _, svals, Vt = np.linalg.svd(vecs[mm, :], full_matrices=False)
+        vM = vecs @ Vt[svals > 1e-8, :].conj().T
+        s_eig, s_vec = np.linalg.eig(vM.conj().T @ T @ vM)
+        m2 = np.abs(s_eig - np.exp(-1j * q * P_nu)) < 1e-6
+        assert np.sum(m2) == 1
+        yhw = (vM @ s_vec[:, m2])[:, 0]
+        yhw /= np.linalg.norm(yhw)
+        smq = S_mq_p @ yhw
+        max_A_Lm1_err = max(max_A_Lm1_err, float(np.linalg.norm(Ap[L - 1] @ yhw - smq)))
+        for m in range(L - 1):
+            max_A_other_err = max(max_A_other_err, float(np.linalg.norm(Ap[m] @ yhw)))
+    # Confirm energy-shift sign: A_{L-1}^+ has omega_{L-1} = -q k_{L-1}/2 = +epsilon(1) > 0
+    target_idx = L - 1
+    assert abs(-q * km[target_idx] / 2.0 - (q * q / 4.0) * (L - 1)) < 1e-12
+    assert max_A_Lm1_err < 1e-11 and max_A_other_err < 1e-11
+    return {
+        "L": L,
+        "lax_mode_index": target_idx,
+        "max_A_Lm1_err": max_A_Lm1_err,
+        "max_A_other_err": max_A_other_err,
+    }
+
+
 def main():
     sym_checks = symbolic_jack_stability_checks()
     assert all(sym_checks.values()), f"SymPy check failed: {sym_checks}"
@@ -306,6 +390,8 @@ def main():
         assert row["max_ov_err_Lm1"] < 1e-11, row
         assert row["max_leak_Lm1"] < 1e-11, row
         assert row["max_ann_Lm1"] < 1e-11, row
+
+    lax_mode_checks = [exact_ed_verify_lax_mode(L) for L in [3, 4, 5]]
 
     arb_cert = arb_cert_empty_to_1()
     assert float(flint.arb(arb_cert["max_abs_err_upper"]).upper()) < 1e-70
@@ -342,17 +428,18 @@ def main():
             assert err < 1e-12, (L, mu, n_num, n_jlm)
             jlm_norm_checks.append({"L": L, "mu": list(mu), "exact_norm": str(n_jlm), "rel_err": err})
 
-    # Also verify exact A_0^+ |0>_nu = S_{-q}^+ |0>_nu (since H shifts by -q J k_0 / 2)
     out = {
         "theorem": "T1_YHW_action_and_empty_trace",
         "symbolic_checks": sym_checks,
         "ed_yhw_checks": ed_results,
+        "lax_mode_A_Lm1_checks": lax_mode_checks,
         "jlm_norm_checks": jlm_norm_checks,
         "arb_empty_to_1_cert": arb_cert,
     }
     out_path = ROOT / "data" / "results_t1.json"
     out_path.write_text(json.dumps(out, sort_keys=True, indent=2) + "\n", encoding="utf-8")
-    print(f"T1 PASS: wrote {out_path.name}; max_ov_err_1={max(r['max_ov_err_1'] for r in ed_results):.2e}, arb={arb_cert['max_abs_err_upper']}")
+    print(f"T1 PASS: wrote {out_path.name}; max_ov_err_1={max(r['max_ov_err_1'] for r in ed_results):.2e}, "
+          f"max_A_Lm1_err={max(r['max_A_Lm1_err'] for r in lax_mode_checks):.2e}, arb={arb_cert['max_abs_err_upper']}")
 
 
 if __name__ == "__main__":

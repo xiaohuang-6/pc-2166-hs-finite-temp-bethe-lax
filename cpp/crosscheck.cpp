@@ -158,6 +158,7 @@ static double K_m_tm(int L, int m, double beta, double h) {
         fr0 = fr1;
         fr1 = f2;
     }
+    // Equivalent to (exp(x) - 1) / x with x = beta * q * km / 2 = -beta * om
     double kf = (std::abs(beta * om) < 1e-14) ? 1.0 : (1.0 - std::exp(-beta * om)) / (beta * om);
     return (1.0 / (4.0 * L * ch2)) * kf * std::exp(beta * eps_motif(L, m)) * fl1 * fr1 / g1;
 }
@@ -613,6 +614,7 @@ static double check_log_tm_L2000(double beta, double h, int L, int m) {
     for (int j = 1; j < L; ++j) zg.push_back((std::exp(beta * eps_motif(L, j)) - 1.0) / (4.0 * ch2));
     for (int r = 1; r < m - 1; ++r) zfl.push_back(p_mode(r) * (std::exp(beta * eps_motif(L, m - 1 - r)) - 1.0) / ch2);
     for (int r = 1; r < L - m - 2; ++r) zfr.push_back(p_mode(r) * (std::exp(beta * eps_motif(L, m + 2 + r)) - 1.0) / ch2);
+    // Equivalent to (exp(x) - 1) / x with x = beta * q * km / 2 = -beta * om
     double kf = (std::abs(beta * om) < 1e-14) ? 1.0 : (1.0 - std::exp(-beta * om)) / (beta * om);
     return (0.25 / ch2) * kf * std::exp(beta * eps_motif(L, m) + log_fib(zfl) + log_fib(zfr) - log_fib(zg));
 }

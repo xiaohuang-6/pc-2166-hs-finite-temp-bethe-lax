@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""32 adversarial tamper tests for PC-2166.
+"""36 adversarial tamper tests for PC-2166.
 All mutations run inside isolated temporary directories; the repository is never modified.
 Tests verify:
   - -O / PYTHONOPTIMIZE refusal (exit 2) across scripts and verify.sh
@@ -38,8 +38,8 @@ def run_cmd(args, env=None, cwd=None):
     )
 
 
-def mutate_and_call(script_rel, old, new, func_name, expect_fail_check=None):
-    """Copy script to temp dir, apply single exact substitution, import & call func_name."""
+def mutate_and_call(script_rel, old, new, func_name, expect_fail_check=None, call_args=()):
+    """Copy script to temp dir, apply single exact substitution, import & call func_name(*call_args)."""
     src = (ROOT / script_rel).read_text(encoding="utf-8")
     assert src.count(old) == 1, f"Target not unique in {script_rel}: {old!r} (count={src.count(old)})"
     mutated = src.replace(old, new, 1)
@@ -50,7 +50,7 @@ def mutate_and_call(script_rel, old, new, func_name, expect_fail_check=None):
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
         try:
-            res = getattr(mod, func_name)()
+            res = getattr(mod, func_name)(*call_args)
         except AssertionError:
             return True, "AssertionError"
         except Exception as exc:
@@ -338,6 +338,40 @@ def main():
         caught = (r.returncode == 0) and (aud02["flagged"] is False)
         record("T32", "audit_literature.py dynamically flips AUD-02 when T2 data changes", caught,
                f"rc={r.returncode}, flagged={aud02['flagged']}")
+
+    # --- Group H: Round-1 revision regression tamper tests (4 tests) ---
+    ok, det = mutate_and_call(
+        "scripts/prove_theorem_1.py",
+        "    target_idx = L - 1",
+        "    target_idx = 0",
+        "exact_ed_verify_lax_mode",
+        call_args=(3,),
+    )
+    record("T33", "T1 Lax-mode index L-1 -> 0 rejected", ok, det)
+
+    ok, det = mutate_and_call(
+        "scripts/prove_theorem_3.py",
+        "    tm_right = (1.0 / (4.0 * L)) * ((math.exp(x0) - 1.0) / x0) * fr1 / g1",
+        "    tm_right = (1.0 / (4.0 * L)) * ((1.0 - math.exp(-x0)) / x0) * fr1 / g1",
+        "certify_c1_mobius_and_kubo_sign",
+    )
+    record("T34", "T3 Kubo prefactor (e^x-1)/x -> (1-e^{-x})/x rejected", ok, det)
+
+    ok, det = mutate_and_call(
+        "scripts/prove_theorem_5.py",
+        "        assert (K[(i, i + 1)] * d[i] - d[i + 1] * K[(i, i + 1)] - sp.eye(6)).applyfunc(sp.simplify) == Z6",
+        "        assert (K[(i, i + 1)] * d[i] - d[i + 1] * K[(i, i + 1)] + sp.eye(6)).applyfunc(sp.simplify) == Z6",
+        "symbolic_bghp_proof_checks",
+    )
+    record("T35", "T5 dAHA relation sign flipped rejected", ok, det)
+
+    ok, det = mutate_and_call(
+        "scripts/prove_theorem_5.py",
+        "    assert (Pm * R02 * R12 - (u - w) * (u + 2 - w) * Pm).applyfunc(sp.simplify) == Z8",
+        "    assert (Pm * R02 * R12 - (u - w) * (u + 1 - w) * Pm).applyfunc(sp.simplify) == Z8",
+        "symbolic_bghp_proof_checks",
+    )
+    record("T36", "T5 qdet centrality YBE scalar perturbed rejected", ok, det)
 
     n_caught = sum(1 for x in results if x["caught"])
     n_total = len(results)

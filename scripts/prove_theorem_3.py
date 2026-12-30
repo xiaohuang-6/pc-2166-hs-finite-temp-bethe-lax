@@ -339,11 +339,122 @@ def certify_Km_ed_vs_tm(L, params):
             fr0, fr1 = 1.0, 1.0
             for r in range(1, L - m - 2):
                 fr0, fr1 = fr1, fr1 + float(p_mode_frac(r)) * (math.exp(beta * eps(m + 2 + r)) - 1.0) / ch2 * fr0
+            # Equivalent to (exp(x) - 1) / x with x = beta * q * km / 2 = -beta * om
             kf = 1.0 if abs(beta * om) < 1e-14 else (1.0 - math.exp(-beta * om)) / (beta * om)
+            xm = beta * q * km[m] / 2.0
+            kf_alt = 1.0 if abs(xm) < 1e-14 else (math.exp(xm) - 1.0) / xm
+            assert abs(kf - kf_alt) / max(1.0, abs(kf)) < 1e-14
             tr = (1.0 / (4.0 * L * ch2)) * kf * math.exp(beta * eps(m)) * fl1 * fr1 / g1
             max_err = max(max_err, abs(ex - tr))
         rows.append({"L": L, "beta": beta, "h": h, "max_abs_err": max_err})
     return rows
+
+
+def certify_c1_mobius_and_kubo_sign():
+    """Verify (i) C1 Mobius identity (S_{-q}^z Pi_{nu_m} S_q^z) with 4p(r) = r(r+3)/((r+1)(r+2)),
+    and (ii) wrong Kubo prefactor (1-e^{-x})/x disagrees with ED at L=4, beta=0.5, h=0, m=0."""
+    # Wrong-sign check at L=4, beta=0.5, h=0.0, m=0
+    L, beta, h = 4, 0.5, 0.0
+    q = 2.0 * math.pi / L
+    km0 = q * ((L - 1) / 2.0)
+    om0 = -q * km0 / 2.0
+    x0 = beta * q * km0 / 2.0
+    dim = 1 << L
+    H = np.zeros((dim, dim), dtype=complex)
+    for i in range(L):
+        for j in range(i + 1, L):
+            hij = (math.pi / L)**2 / (math.sin(math.pi * (i - j) / L)**2)
+            for s in range(dim):
+                if ((s >> i) & 1) == ((s >> j) & 1):
+                    H[s, s] += 0.25 * hij
+                else:
+                    H[s, s] -= 0.25 * hij
+                    H[s ^ (1 << i) ^ (1 << j), s] += 0.5 * hij
+    z = np.exp(1j * q * np.arange(L))
+    Sq_d = np.array([sum(z[i] * (0.5 if ((s >> i) & 1) else -0.5) for i in range(L)) for s in range(dim)])
+    ev, ec = np.linalg.eigh(H)
+    Sq_e = (ec.conj().T * Sq_d[None, :]) @ ec
+    dE = ev[None, :] - ev[:, None]
+    w = np.exp(-beta * (ev - ev[0]))
+    Z = float(np.sum(w))
+    with np.errstate(divide="ignore", invalid="ignore"):
+        kfac = np.where(np.abs(beta * dE) < 1e-12, w[:, None], (w[:, None] - w[None, :]) / (beta * dE))
+    ex0 = float(np.sum(kfac[np.abs(dE - om0) < 1e-8] * (np.abs(Sq_e)**2)[np.abs(dE - om0) < 1e-8]) / (L * Z))
+    eps = lambda j: 0.0 if (j <= 0 or j >= L) else (q * q / 4.0) * j * (L - j)
+    g0, g1 = 1.0, 1.0
+    for j in range(1, L):
+        g0, g1 = g1, g1 + (math.exp(beta * eps(j)) - 1.0) / 4.0 * g0
+    fr0, fr1 = 1.0, 1.0
+    for r in range(1, L - 2):
+        fr0, fr1 = fr1, fr1 + float(p_mode_frac(r)) * (math.exp(beta * eps(2 + r)) - 1.0) * fr0
+    tm_right = (1.0 / (4.0 * L)) * ((math.exp(x0) - 1.0) / x0) * fr1 / g1
+    tm_wrong = (1.0 / (4.0 * L)) * ((1.0 - math.exp(-x0)) / x0) * fr1 / g1
+    assert abs(ex0 - tm_right) < 1e-13
+    assert abs(ex0 - tm_wrong) > 1e-2
+
+    # Mobius check at L=5, 6 with S_{-q}^z Pi_{nu_m} S_q^z
+    mobius_max_err = 0.0
+    for Lv in [5, 6]:
+        qv = 2.0 * math.pi / Lv
+        zv = np.exp(1j * qv * np.arange(Lv))
+        dv = 1 << Lv
+        Hv = np.zeros((dv, dv), dtype=complex)
+        for i in range(Lv):
+            for j in range(i + 1, Lv):
+                hij = (math.pi / Lv)**2 / (math.sin(math.pi * (i - j) / Lv)**2)
+                for s in range(dv):
+                    if ((s >> i) & 1) == ((s >> j) & 1):
+                        Hv[s, s] += 0.25 * hij
+                    else:
+                        Hv[s, s] -= 0.25 * hij
+                        Hv[s ^ (1 << i) ^ (1 << j), s] += 0.5 * hij
+        Efm = 0.25 * sum((math.pi / Lv)**2 / (math.sin(math.pi * (i - j) / Lv)**2)
+                         for i in range(Lv) for j in range(i + 1, Lv))
+        Hrel = Efm * np.eye(dv) - Hv
+        Szt = np.array([sum(0.5 if ((s >> i) & 1) else -0.5 for i in range(Lv)) for s in range(dv)])
+        Spq = np.array([sum(zv[i] * (0.5 if ((s >> i) & 1) else -0.5) for i in range(Lv)) for s in range(dv)])
+        Tv = np.zeros((dv, dv), dtype=complex)
+        for s in range(dv):
+            Tv[((s << 1) | (s >> (Lv - 1))) & (dv - 1), s] = 1.0
+        evv, ecv = np.linalg.eigh(Hrel)
+        mfs = all_motifs(Lv)
+        proj = {}
+        for mu in mfs:
+            Emu = sum((qv * qv / 4.0) * j * (Lv - j) for j in mu)
+            Pmu = sum(mu) % Lv
+            vecs = ecv[:, np.abs(evv - Emu) < 1e-8]
+            se, sv = np.linalg.eig(vecs.conj().T @ Tv @ vecs)
+            m2 = np.abs(se - np.exp(-1j * qv * Pmu)) < 1e-6
+            Qsub, _ = np.linalg.qr(vecs @ sv[:, m2])
+            proj[mu] = Qsub @ Qsub.conj().T
+        for m, S, M in [(0, (), 1), (0, (), 2), (0, (3,), 2), (0, (3,), 3), (1, (), 2), (1, (4,), 2)]:
+            tot = 0.0
+            mm = (np.abs(Szt - (Lv / 2.0 - M)) < 1e-8).astype(float)
+            for mu in mfs:
+                if not set(S).issubset(mu):
+                    continue
+                if m == 0:
+                    if (1 in mu) or (2 in mu):
+                        continue
+                    nu = tuple(sorted(list(mu) + [1]))
+                else:
+                    if (m not in mu) or ((m + 1) in mu) or ((m + 2) in mu):
+                        continue
+                    nu = tuple(sorted([x for x in mu if x != m] + [m + 1]))
+                tot += float(np.trace((proj[mu] * mm[None, :]) @ (Spq.conj()[:, None] * proj[nu] * Spq[None, :])).real)
+            prod4p = 1.0
+            for j in S:
+                rv = (m - 1 - j) if j <= m - 2 else (j - m - 2)
+                prod4p *= float(4 * p_mode_frac(rv))
+            pred = math.comb(Lv - 2 - 2 * len(S), M - 1 - len(S)) * prod4p
+            mobius_max_err = max(mobius_max_err, abs(tot - pred))
+    assert mobius_max_err < 1e-12
+    return {
+        "kubo_prefactor_form": "(exp(x) - 1) / x with x = beta * J * q * k_m / 2",
+        "right_prefactor_L4_b0p5_m0_err": abs(ex0 - tm_right),
+        "wrong_prefactor_L4_b0p5_m0_err": abs(ex0 - tm_wrong),
+        "mobius_c1_L5_L6_max_err": mobius_max_err,
+    }
 
 
 def certify_deg1_contrast_L6():
@@ -560,6 +671,7 @@ def arb_tm_convergence_to_bh67():
                     mu_bh = sh_mu.asinh()
                     bh_pred = (mu_bh.tanh() / (bh.tanh() * mu_bh.cosh()**2)) / 4
                 x_k = beta * dE
+                # Equivalent to (exp(x) - 1) / x with x = beta * q * km / 2 = -x_k
                 kf = flint.arb(1) if float(abs(x_k).upper()) < 1e-40 else (1 - (-x_k).exp()) / x_k
                 lk = (flint.arb(1) / (4 * ch2)) * kf * (beta * eps_list[m] + lfl + lfr - logZ).exp()
                 diffs.append({"m": m, "LK": f"{float(lk.mid()):.10f}", "BH": f"{float(bh_pred.mid()):.10f}",
@@ -611,12 +723,14 @@ def main():
         assert row["max_abs_err"] < 1e-9, row
 
     arb_conv = arb_tm_convergence_to_bh67()
+    kubo_mobius = certify_c1_mobius_and_kubo_sign()
 
     out = {
         "theorem": "T3_transfer_matrix_O_beta_and_C1",
         "symbolic_checks": sym_checks,
         "c1_individual_motifs": motif_rows,
         "c1_Km_ed_vs_tm": km_rows,
+        "c1_mobius_and_kubo_sign": kubo_mobius,
         "deg1_in_u_contrast_L6": deg1_contrast,
         "obeta_momentum_checks": obeta_rows,
         "arb_convergence": arb_conv,

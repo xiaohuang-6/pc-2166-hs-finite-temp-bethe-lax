@@ -151,6 +151,26 @@
       "rel_err": 0.0
     }
   ],
+  "lax_mode_A_Lm1_checks": [
+    {
+      "L": 3,
+      "lax_mode_index": 2,
+      "max_A_Lm1_err": 1.7554167342883506e-16,
+      "max_A_other_err": 4.506840553360925e-16
+    },
+    {
+      "L": 4,
+      "lax_mode_index": 3,
+      "max_A_Lm1_err": 1.2701652046487263e-15,
+      "max_A_other_err": 1.5577091207647158e-15
+    },
+    {
+      "L": 5,
+      "lax_mode_index": 4,
+      "max_A_Lm1_err": 1.6809164589069425e-15,
+      "max_A_other_err": 6.5018742908288736e-15
+    }
+  ],
   "symbolic_checks": {
     "M2_w1_extraction_d0_to_6_zero_errors": true,
     "M2_w_degree_bounds_exact": true,

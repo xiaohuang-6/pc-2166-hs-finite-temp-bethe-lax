@@ -606,6 +606,12 @@
       "n_transitions": 36
     }
   ],
+  "c1_mobius_and_kubo_sign": {
+    "kubo_prefactor_form": "(exp(x) - 1) / x with x = beta * J * q * k_m / 2",
+    "mobius_c1_L5_L6_max_err": 6.217248937900877e-15,
+    "right_prefactor_L4_b0p5_m0_err": 3.469446951953614e-17,
+    "wrong_prefactor_L4_b0p5_m0_err": 0.030949597215018918
+  },
   "deg1_in_u_contrast_L6": {
     "HS": 8.881784197001252e-16,
     "NN": 0.038461538461538214,
